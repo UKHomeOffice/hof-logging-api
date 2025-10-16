@@ -1,0 +1,22 @@
+{
+  "name": "hof-logging-api",
+  "version": "0.1.0",
+  "description": "A simple logging API using Node.js and Winston",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "jest --passWithNoTests --coverage",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "winston": "^3.10.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.37.0",
+    "jest": "^30.2.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
