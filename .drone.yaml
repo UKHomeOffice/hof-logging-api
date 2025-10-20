@@ -53,6 +53,31 @@ sonar_scanner: &sonar_scanner
     - sonar-scanner -Dproject.settings=./sonar-project.properties
 
 steps:
+  - name: check_package_version
+    pull: if-not-exists
+    image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/dind:latest
+    commands:
+      # wait for docker service to be up before running docker build
+      - /usr/local/bin/wait
+      - apk add --no-cache jq git      
+      - |
+        PREVIOUS_VERSION=$(git show origin/main:package.json | jq -r .version)
+        CURRENT_VERSION=$(jq -r .version package.json)
+        if [ "$PREVIOUS_VERSION" = "$CURRENT_VERSION" ]; then
+          echo "Error: package.json version must be updated for each releasable change."
+          exit 1
+        fi
+        echo $CURRENT_VERSION > /data/version.txt
+    volumes:
+      - name: dockersock
+        path: /var/run
+      - name: temp-workspace
+        path: /data          
+    when:
+      branch:
+        <<: *include_default_and_feature_branches
+      event: [push, pull_request]
+
   - name: scan_base_image_os
     pull: always
     image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/trivy/client:latest
@@ -108,10 +133,14 @@ steps:
     commands:
       # wait for docker service to be up before running docker build
       - /usr/local/bin/wait
-      - docker build -t so/hof-ecr:$${DRONE_COMMIT_SHA} .
+      - "VERSION=$(cat /data/version.txt)"
+      - "echo \"Building Docker image with version: $VERSION\""
+      - "docker build -t so/hof-ecr:$VERSION ."
     volumes:
       - name: dockersock
         path: /var/run
+      - name: temp-workspace
+        path: /data
     when:
       branch:
         <<: *include_default_and_feature_branches
@@ -139,6 +168,30 @@ steps:
     depends_on:
       - build
 
+  # Tag Git with new version when pushing to main
+  - name: tag_git
+    pull: if-not-exists
+    image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/dind:latest
+    commands:
+      # wait for docker service to be up before running docker build
+      - /usr/local/bin/wait
+      - apk add --no-cache git
+      - VERSION=$(cat /data/version.txt)
+      - git config --global user.email "hof-logging-api@drone.com"
+      - git config --global user.name "hof-logging-api-drone"
+      - git tag v$VERSION
+      - git push origin v$VERSION      
+    volumes:
+      - name: temp-workspace
+        path: /data
+    when:
+      branch:
+        <<: *include_default_and_feature_branches
+      event: [push]
+    depends_on:
+      - build
+
+  # Use the DRONE_TAG which will correspond to the git tag pushed in the previous step
   - name: push_ecr
     pull: if-not-exists
     image: plugins/ecr
@@ -153,13 +206,14 @@ steps:
       registry: 340268328991.dkr.ecr.eu-west-2.amazonaws.com
       tags:
         - latest
-        - ${DRONE_COMMIT_SHA}
+        - ${DRONE_TAG}
     when:
       branch:
-        <<: *include_default_and_feature_branches
-      event: [push, pull_request]
+        <<: *include_default_branch
+      event: [tag]
     depends_on:
       - build
+      - tag_git
 
 services:
   - name: docker
@@ -167,4 +221,6 @@ services:
 
 volumes:
   - name: dockersock
+    temp: {}
+  - name: temp-workspace
     temp: {}
