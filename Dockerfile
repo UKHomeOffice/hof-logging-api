@@ -23,7 +23,9 @@ RUN yarn config set network-timeout 300000 && \
     yarn config set target_arch x64 && \
     yarn config set target_libc musl
 
-# Install dependencies with proper platform handling for Parcel
+ENV NODE_ENV=production
+
+# Install dependencies with proper platform handling
 RUN set -e && \
     echo "Starting yarn install..." && \
     yarn install --frozen-lockfile --production=false --verbose --network-timeout 300000 && \
