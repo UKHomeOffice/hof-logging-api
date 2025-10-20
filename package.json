@@ -6,15 +6,18 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "jest --passWithNoTests --coverage",
-    "lint": "eslint ."
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "express": "^5.1.0",
     "winston": "^3.10.0"
   },
   "devDependencies": {
     "eslint": "^9.37.0",
-    "jest": "^30.2.0"
+    "jest": "^30.2.0",
+    "supertest": "^7.1.4"
   },
   "engines": {
     "node": ">=20.0.0"
