@@ -160,8 +160,8 @@ steps:
         memory: 1024Mi
     commands:
       - VERSION="$(cat /data/version.txt)"
-      - IMAGE_NAME=$$IMAGE_REPO:$VERSION
       - echo "Scanning image with version: $VERSION"
+      - IMAGE_NAME=$$IMAGE_REPO:$VERSION
       - trivy image scan --severity $SEVERITY --ignore-unfixed=$IGNORE_UNFIXED --format table --dependency-tree --exit-code 1 $IMAGE_NAME
     environment:
       SERVICE_URL: https://acp-trivy-helm.acp-trivy.svc.cluster.local:443
