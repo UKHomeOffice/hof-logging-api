@@ -160,10 +160,13 @@ steps:
         memory: 1024Mi
     environment:
       SERVICE_URL: https://acp-trivy-helm.acp-trivy.svc.cluster.local:443
-      IMAGE_NAME: sas/hof-logging-api:$VERSION
+      IMAGE_NAME: sas/hof-logging-api:${VERSION}
       SEVERITY: MEDIUM,HIGH,CRITICAL --dependency-tree
       FAIL_ON_DETECTION: true
-      IGNORE_UNFIXED: false        
+      IGNORE_UNFIXED: false     
+       commands:
+       - "VERSION=$(cat /data/version.txt)"
+       - trivy image scan --severity $${SEVERITY} --ignore-unfixed=$${IGNORE_UNFIXED} --format table --dependency-tree --exit-code 1 $${IMAGE_NAME}   
     volumes:
       - name: dockersock
         path: /var/run
