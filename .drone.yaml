@@ -163,7 +163,7 @@ steps:
       SEVERITY: MEDIUM,HIGH,CRITICAL
       FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
-      VERSION: "$(cat /data/version.txt)"
+      VERSION: $(cat /data/version.txt)
     commands:
       - "echo "Scanning image with version: $VERSION""
       - trivy image scan --severity "$SEVERITY" --ignore-unfixed="$IGNORE_UNFIXED" --format table --dependency-tree --exit-code 1 $${IMAGE_NAME}
