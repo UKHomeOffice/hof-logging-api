@@ -164,10 +164,10 @@ steps:
       SEVERITY: MEDIUM,HIGH,CRITICAL
       FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
-      commands:
-       - "VERSION=$(cat /data/version.txt)"
-       - "echo \"Scanning image with version: $VERSION\""
-       - "trivy image scan --severity $${SEVERITY} --ignore-unfixed=$${IGNORE_UNFIXED} --format table --dependency-tree --exit-code 1 $${IMAGE_NAME}"
+    commands:
+      - VERSION=$(cat /data/version.txt)
+      - echo "Scanning image with version: $VERSION"
+      - trivy image scan --severity $SEVERITY --ignore-unfixed=$IGNORE_UNFIXED --format table --dependency-tree --exit-code 1 $IMAGE_NAME
     volumes:
       - name: dockersock
         path: /var/run
@@ -216,9 +216,7 @@ steps:
         from_secret: AWS_SECRET_ACCESS_KEY
       repo: sas/hof-logging-api
       registry: 340268328991.dkr.ecr.eu-west-2.amazonaws.com
-      tags:
-        - latest
-        - ${DRONE_TAG}
+      tags: [latest, "${DRONE_TAG}"]
     when:
       branch:
         <<: *include_default_branch
