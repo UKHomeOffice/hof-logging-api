@@ -11,7 +11,7 @@ environment:
   APP_NAME: hof-logging-api
   GIT_REPO: UKHomeOffice/hof-logging-api
   IMAGE_URL: 340268328991.dkr.ecr.eu-west-2.amazonaws.com
-  IMAGE_REPO: so/hof-ecr
+  IMAGE_REPO: sas/hof-logging-api
 
 include_default_branch: &include_default_branch
   include:
@@ -53,6 +53,33 @@ sonar_scanner: &sonar_scanner
     - sonar-scanner -Dproject.settings=./sonar-project.properties
 
 steps:
+  # Check the package.json version has been updated compared to main branch
+  - name: check_package_version
+    pull: if-not-exists
+    image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/dind:latest
+    commands:
+      # wait for docker service to be up before running docker build
+      - /usr/local/bin/wait
+      - apk add --no-cache jq git  
+      - git fetch origin main    
+      - |
+        PREVIOUS_VERSION=$(git show origin/main:package.json | jq -r .version)
+        CURRENT_VERSION=$(jq -r .version package.json)
+        if [ "$PREVIOUS_VERSION" = "$CURRENT_VERSION" ]; then
+          echo "Error: package.json version must be updated for each releasable change."
+          exit 1
+        fi
+        echo $CURRENT_VERSION > /data/version.txt
+    volumes:
+      - name: dockersock
+        path: /var/run
+      - name: temp-workspace
+        path: /data          
+    when:
+      branch:
+        <<: *include_default_and_feature_branches
+      event: [push, pull_request]
+
   - name: scan_base_image_os
     pull: always
     image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/trivy/client:latest
@@ -62,14 +89,10 @@ steps:
         memory: 1024Mi
     environment:
       IMAGE_NAME: quay.io/ukhomeofficedigital/hof-nodejs:20.19.0-alpine3.21-v2@sha256:ab9686c7cf77bab94ab32c1c0e262b2a5242c2cbff61b0bbb3f62610b4f2e706
-
       SERVICE_URL: https://acp-trivy-helm.acp-trivy.svc.cluster.local:443
       SEVERITY: MEDIUM,HIGH,CRITICAL  --dependency-tree
       FAIL_ON_DETECTION: false
       IGNORE_UNFIXED: false
-    volumes:
-      - name: dockersock
-        path: /root/.dockersock
     when:
       event: [push, pull_request]
       
@@ -108,10 +131,15 @@ steps:
     commands:
       # wait for docker service to be up before running docker build
       - /usr/local/bin/wait
-      - docker build -t so/hof-ecr:$${DRONE_COMMIT_SHA} .
+      - "VERSION=$(cat /data/version.txt)"
+      - "echo \"Building Docker image with version: $VERSION\""
+      - docker build --no-cache -t $${IMAGE_REPO}:$${DRONE_COMMIT_SHA} .
+      - docker tag $${IMAGE_REPO}:$${DRONE_COMMIT_SHA} $${IMAGE_REPO}:$${VERSION}
     volumes:
       - name: dockersock
         path: /var/run
+      - name: temp-workspace
+        path: /data
     when:
       branch:
         <<: *include_default_and_feature_branches
@@ -120,7 +148,7 @@ steps:
       - unit_tests
 
   # Trivy Security Scannner
-  - name: scan-node-packages
+  - name: scan-app-image
     pull: always
     image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/trivy/client:latest
     resources:
@@ -128,9 +156,10 @@ steps:
         cpu: 1000
         memory: 1024Mi
     environment:
-      IMAGE_NAME: so/hof-ecr:${DRONE_COMMIT_SHA}
+      IMAGE_NAME: sas/hof-logging-api:${DRONE_COMMIT_SHA}
+      SERVICE_URL: https://acp-trivy-helm.acp-trivy.svc.cluster.local:443
       SEVERITY: MEDIUM,HIGH,CRITICAL
-      FAIL_ON_DETECTION: false
+      FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
     when:
       event:
@@ -139,6 +168,31 @@ steps:
     depends_on:
       - build
 
+  # Tag Git with new version when pushing to main
+  - name: tag_git
+    pull: if-not-exists
+    image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/dind:latest
+    commands:
+      # wait for docker service to be up before running docker build
+      - /usr/local/bin/wait
+      - apk add --no-cache git
+      - VERSION=$(cat /data/version.txt)
+      - git config --global user.email "hof-logging-api@drone.com"
+      - git config --global user.name "hof-logging-api-drone"
+      - git tag v$VERSION
+      - git push origin v$VERSION      
+    volumes:
+      - name: temp-workspace
+        path: /data
+    when:
+      branch:
+        <<: *include_default_branch
+      event: [push]
+    depends_on:
+      - scan-app-image
+
+  # Use the DRONE_TAG which will correspond to the git tag pushed in the previous step
+  # Only push to ECR when a tag is created on main
   - name: push_ecr
     pull: if-not-exists
     image: plugins/ecr
@@ -149,17 +203,18 @@ steps:
         from_secret: AWS_ACCESS_KEY_ID
       secret_key:
         from_secret: AWS_SECRET_ACCESS_KEY
-      repo: so/hof-ecr
+      repo: sas/hof-logging-api
       registry: 340268328991.dkr.ecr.eu-west-2.amazonaws.com
       tags:
         - latest
-        - ${DRONE_COMMIT_SHA}
+        - ${DRONE_TAG}
     when:
       branch:
-        <<: *include_default_and_feature_branches
-      event: [push, pull_request]
+        <<: *include_default_branch
+      event: [tag]
     depends_on:
-      - build
+      - scan-app-image
+      - tag_git      
 
 services:
   - name: docker
@@ -167,4 +222,6 @@ services:
 
 volumes:
   - name: dockersock
+    temp: {}
+  - name: temp-workspace
     temp: {}
