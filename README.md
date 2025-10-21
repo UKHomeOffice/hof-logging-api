@@ -52,6 +52,16 @@ Example responses
 }
 ```
 
+# Versioning
+
+The service follows [semantic versioning](https://semver.org/) to version the changes made. Whenever the service is updated, the `version` property in the [package.json](./package.json) file MUST also be updated with an appropriate version number (adhering to semver guidelines). 
+
+## Build
+
+During the CI process, the `version` property will be checked against the previous changeset in `main`. If the version hasn't been updated as part of the changeset being built, the build will fail. (see `check_package_version` step in the [drone file](./.drone.yaml)).
+
+> This is important because the version listed in the `package.json` file is used to tag the docker image that gets built.
+
 # Development
 
 ## Running 
