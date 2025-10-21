@@ -137,7 +137,8 @@ steps:
       - /usr/local/bin/wait
       - VERSION="$(cat /data/version.txt)"
       - "echo \"Building Docker image with version: $VERSION\""
-      - "docker build -t $${IMAGE_REPO}:$$VERSION ."
+      - docker build --no-cache -t $${IMAGE_REPO}:$${DRONE_COMMIT_SHA} .
+      - docker tag $${IMAGE_REPO}:$${DRONE_COMMIT_SHA} $${IMAGE_REPO}:$${VERSION}
     volumes:
       - name: dockersock
         path: /var/run
@@ -158,12 +159,8 @@ steps:
       limits:
         cpu: 1000
         memory: 1024Mi
-    commands:
-      - VERSION="$(cat /data/version.txt)"
-      - echo "Scanning image with version: $VERSION"
-      - IMAGE_NAME="$$IMAGE_REPO:$VERSION"
-      - trivy image scan --severity "$SEVERITY" --ignore-unfixed="$IGNORE_UNFIXED" --format table --dependency-tree --exit-code 1 "$IMAGE_NAME"
     environment:
+      IMAGE_NAME: sas/hof-logging-api:${DRONE_COMMIT_SHA}
       SERVICE_URL: https://acp-trivy-helm.acp-trivy.svc.cluster.local:443
       SEVERITY: MEDIUM,HIGH,CRITICAL
       FAIL_ON_DETECTION: true
