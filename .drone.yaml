@@ -161,11 +161,9 @@ steps:
     environment:
       SERVICE_URL: https://acp-trivy-helm.acp-trivy.svc.cluster.local:443
       IMAGE_NAME: $${IMAGE_REPO}:$IMAGE_VERSION
-      SEVERITY: MEDIUM,HIGH,CRITICAL --dependency-tree
+      SEVERITY: MEDIUM,HIGH,CRITICAL --dependency-tree --format table
       FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false        
-    commands:
-      - IMAGE_VERSION=$(cat /data/version.txt)
     volumes:
       - name: dockersock
         path: /var/run
