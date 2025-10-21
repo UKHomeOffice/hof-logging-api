@@ -167,7 +167,7 @@ steps:
       commands:
        - "VERSION=$(cat /data/version.txt)"
        - "echo \"Scanning image with version: $VERSION\""
-       - trivy image scan --severity $${SEVERITY} --ignore-unfixed=$${IGNORE_UNFIXED} --format table --dependency-tree --exit-code 1 $${IMAGE_NAME}   
+       - "trivy image scan --severity $${SEVERITY} --ignore-unfixed=$${IGNORE_UNFIXED} --format table --dependency-tree --exit-code 1 $${IMAGE_NAME}"
     volumes:
       - name: dockersock
         path: /var/run
