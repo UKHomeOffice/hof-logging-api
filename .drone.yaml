@@ -158,7 +158,7 @@ steps:
     environment:
       IMAGE_NAME: sas/hof-logging-api:${DRONE_COMMIT_SHA}
       SERVICE_URL: https://acp-trivy-helm.acp-trivy.svc.cluster.local:443
-      SEVERITY: MEDIUM,HIGH,CRITICAL -f json
+      SEVERITY: MEDIUM,HIGH,CRITICAL -f table
       FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
     when:
