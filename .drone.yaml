@@ -201,7 +201,6 @@ steps:
       event: [push]
     depends_on:
       - scan-app-image
-
   # Use the DRONE_TAG which will correspond to the git tag pushed in the previous step
   # Only push to ECR when a tag is created on main
   - name: push_ecr
