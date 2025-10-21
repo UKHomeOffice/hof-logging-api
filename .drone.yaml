@@ -137,7 +137,7 @@ steps:
       - /usr/local/bin/wait
       - "VERSION=$(cat /data/version.txt)"
       - "echo \"Building Docker image with version: $VERSION\""
-      - "- docker build --no-cache -t $${IMAGE_REPO}:$VERSION ."
+      - "docker build -t $${IMAGE_REPO}:$VERSION ."
     volumes:
       - name: dockersock
         path: /var/run
