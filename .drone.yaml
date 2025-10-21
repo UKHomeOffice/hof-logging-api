@@ -137,7 +137,7 @@ steps:
       - /usr/local/bin/wait
       - "VERSION=$(cat /data/version.txt)"
       - "echo \"Building Docker image with version: $VERSION\""
-      - "docker build -t $${IMAGE_REPO}:$VERSION ."
+      - "- docker build --no-cache -t $${IMAGE_REPO}:$VERSION ."
     volumes:
       - name: dockersock
         path: /var/run
@@ -161,12 +161,11 @@ steps:
     environment:
       SERVICE_URL: https://acp-trivy-helm.acp-trivy.svc.cluster.local:443
       IMAGE_NAME: $${IMAGE_REPO}:$IMAGE_VERSION
-      SEVERITY: MEDIUM,HIGH,CRITICAL
+      SEVERITY: MEDIUM,HIGH,CRITICAL --dependency-tree
       FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false        
     commands:
       - IMAGE_VERSION=$(cat /data/version.txt)
-      - TRIVY_SERVICE_URL=https://acp-trivy-helm.acp-trivy.svc.cluster.local:443 TRIVY_SEVERITY=MEDIUM,HIGH,CRITICAL TRIVY_FAIL_ON_DETECTION=true TRIVY_IGNORE_UNFIXED=false trivy image --dependency-tree $${IMAGE_REPO}:$IMAGE_VERSION
     volumes:
       - name: dockersock
         path: /var/run
