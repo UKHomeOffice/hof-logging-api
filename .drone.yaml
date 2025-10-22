@@ -19,6 +19,54 @@ trigger:
       - test-scan-sam
 
 steps:
+  - name: check_package_version
+    pull: if-not-exists
+    image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/dind:latest
+    commands:
+      - /usr/local/bin/wait
+      - apk add --no-cache jq git  
+      - git fetch origin main    
+      - |
+        PREVIOUS_VERSION=$(git show origin/main:package.json | jq -r .version)
+        CURRENT_VERSION=$(jq -r .version package.json)
+        if [ "$PREVIOUS_VERSION" = "$CURRENT_VERSION" ]; then
+          echo "Error: package.json version must be updated for each releasable change."
+          exit 1
+        fi
+        echo $CURRENT_VERSION > /data/version.txt
+    volumes:
+      - name: dockersock
+        path: /var/run
+      - name: temp-workspace
+        path: /data          
+    when:
+      branch:
+        exclude:
+          - main
+          - test-scan-sam
+      event: [push, pull_request]
+
+  - name: extract_version
+    pull: if-not-exists
+    image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/dind:latest
+    commands:
+      - /usr/local/bin/wait
+      - apk add --no-cache jq 
+      - git fetch origin main    
+      - VERSION=$(jq -r .version package.json)        
+      - echo $VERSION > /data/version.txt
+    volumes:
+      - name: dockersock
+        path: /var/run
+      - name: temp-workspace
+        path: /data          
+    when:
+      branch:
+        include:
+          - main
+          - test-scan-sam
+      event: [push, pull_request]
+
   - name: scan_base_image_os
     pull: always
     image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/trivy/client:latest
@@ -55,19 +103,32 @@ steps:
     depends_on:
       - lint
 
+  - name: sonar_scanner
+    pull: if-not-exists
+    image: quay.io/ukhomeofficedigital/sonar-scanner-nodejs:latest
+    commands:
+      - sonar-scanner -Dproject.settings=./sonar-project.properties
+    when:
+      event: [push, pull_request]
+
   - name: build
     pull: if-not-exists
     image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/dind:latest
     commands:
       - /usr/local/bin/wait
+      - "VERSION=$(cat /data/version.txt)"
+      - "echo \"Building Docker image with version: $VERSION\""
       - docker build --no-cache -t $${IMAGE_REPO}:$${DRONE_COMMIT_SHA} .
+      - docker tag $${IMAGE_REPO}:$${DRONE_COMMIT_SHA} $${IMAGE_REPO}:$${VERSION}
     volumes:
       - name: dockersock
         path: /var/run
+      - name: temp-workspace
+        path: /data
     when:
       event: [push, pull_request]
     depends_on:
-      - lint
+      - unit_tests
 
   - name: scan-app-image
     pull: always
@@ -92,4 +153,6 @@ services:
 
 volumes:
   - name: dockersock
+    temp: {}
+  - name: temp-workspace
     temp: {}
