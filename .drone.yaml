@@ -173,6 +173,7 @@ steps:
       event: [push, pull_request]
     depends_on:
       - unit_tests
+      - sonar_scanner
 
   # Clean workspace before Trivy scan to remove any files from sonar_scanner
   - name: cleanup_workspace
