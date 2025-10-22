@@ -76,6 +76,7 @@ steps:
       branch:
         exclude:
           - main
+          - test-scan-sam
       event: [push, pull_request]
 
   # Extract the version from the package on main
