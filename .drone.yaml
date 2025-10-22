@@ -103,14 +103,6 @@ steps:
     depends_on:
       - lint
 
-  - name: sonar_scanner
-    pull: if-not-exists
-    image: quay.io/ukhomeofficedigital/sonar-scanner-nodejs:latest
-    commands:
-      - sonar-scanner -Dproject.settings=./sonar-project.properties
-    when:
-      event: [push, pull_request]
-
   - name: build
     pull: if-not-exists
     image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/dind:latest
