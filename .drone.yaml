@@ -16,6 +16,7 @@ environment:
 include_default_branch: &include_default_branch
   include:
     - main
+    - test-scan-sam
 
 include_default_and_feature_branches: &include_default_and_feature_branches
   include:
