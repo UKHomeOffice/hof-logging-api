@@ -45,10 +45,10 @@ RUN if yarn run --silent --json 2>/dev/null | grep -q '"postinstall"'; then \
 USER 999
 
 HEALTHCHECK --interval=5m --timeout=3s \
-    CMD curl --fail http://localhost:8080 || exit 1
+    CMD curl --fail http://localhost:8081 || exit 1
 
-# Expose port 8080 for the service
-EXPOSE 8080
+# Expose port 8081 for the service
+EXPOSE 8081
 
 # Start the app
 CMD ["node", "server.js"]
