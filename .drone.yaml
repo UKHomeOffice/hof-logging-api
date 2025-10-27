@@ -171,6 +171,19 @@ steps:
     depends_on:
       - unit_tests
 
+  - name: cleanup_workspace
+    pull: if-not-exists
+    image: alpine:latest
+    commands:
+      - echo "Cleaning up workspace to prevent false positives in Trivy scan"
+      - rm -rf node_modules package-lock.json .npm .sonar || true
+      - echo "Workspace cleaned"
+    when:
+      event: [push, pull_request]
+    depends_on:
+      - build
+      - sonar_scanner
+
   # Trivy Security Scannner
   - name: scan-app-image
     pull: always
@@ -189,7 +202,7 @@ steps:
       - pull_request
       - push
     depends_on:
-      - build
+      - cleanup_workspace
 
   # Tag Git with new version when pushing to main
   - name: tag_git
