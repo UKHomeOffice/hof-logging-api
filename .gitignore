@@ -1,7 +1,5 @@
 node_modules/
 coverage/
-*.env
-.env.*
 .DS_Store
 *.code-workspace
 .idea/

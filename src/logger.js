@@ -2,6 +2,7 @@ import winston from 'winston';
 import TestTransport from './test-transport.js';
 
 const transports = [];
+const logLevel = process.env.LOG_LEVEL || 'info';
 
 /**
  * When in test mode, use the TestTransport to capture logs for inspection.
@@ -25,7 +26,7 @@ const formatSuppliedTimestamp = winston.format((info) => {
 });
 
 const logger = winston.createLogger({
-  level: 'debug',
+  level: logLevel,
   format: winston.format.combine(
     formatSuppliedTimestamp(),
     winston.format.json()

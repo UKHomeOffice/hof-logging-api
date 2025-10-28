@@ -1,16 +1,17 @@
 {
   "name": "hof-logging-api",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A simple logging API using Node.js and Winston",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
+    "test": "LOG_LEVEL=debug node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "winston": "^3.10.0"
   },
