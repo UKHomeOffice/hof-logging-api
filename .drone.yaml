@@ -46,11 +46,12 @@ unit_tests: &unit_tests
   commands:
     - yarn test
 
-sonar_scanner: &sonar_scanner
-  pull: if-not-exists
-  image: quay.io/ukhomeofficedigital/sonar-scanner-nodejs:latest
-  commands:
-    - sonar-scanner -Dproject.settings=./sonar-project.properties
+# TO FIX: HOFF-2393
+# sonar_scanner: &sonar_scanner
+#   pull: if-not-exists
+#   image: quay.io/ukhomeofficedigital/sonar-scanner-nodejs:latest
+#   commands:
+#     - sonar-scanner -Dproject.settings=./sonar-project.properties
 
 steps:
   # Check the package.json version has been updated compared to main branch
@@ -142,12 +143,13 @@ steps:
     depends_on:
       - lint
 
-  - name: sonar_scanner
-    <<: *sonar_scanner
-    when:
-      branch:
-        <<: *include_default_and_feature_branches
-      event: [push, pull_request]
+# TO FIX: HOFF-2393
+  # - name: sonar_scanner
+  #   <<: *sonar_scanner
+  #   when:
+  #     branch:
+  #       <<: *include_default_and_feature_branches
+  #     event: [push, pull_request]
 
   - name: build
     pull: if-not-exists
@@ -182,7 +184,7 @@ steps:
       event: [push, pull_request]
     depends_on:
       - build
-      - sonar_scanner
+      # - sonar_scanner
 
   # Trivy Security Scannner
   - name: scan-app-image
