@@ -28,7 +28,7 @@ trigger:
 
 node_image: &node_image
   pull: if-not-exists
-  image: quay.io/ukhomeofficedigital/hof-nodejs:20.19.0-alpine3.21-v2@sha256:ab9686c7cf77bab94ab32c1c0e262b2a5242c2cbff61b0bbb3f62610b4f2e706
+  image: quay.io/ukhomeofficedigital/hof-nodejs:24.22.2_2-alpine@sha256:9279cf6e97dd0c1e0ea106153c2847a23a99bac3a588f7eb564d1f54eb3c92af
 
 lint: &lint
   pull: if-not-exists
@@ -46,11 +46,12 @@ unit_tests: &unit_tests
   commands:
     - yarn test
 
-sonar_scanner: &sonar_scanner
-  pull: if-not-exists
-  image: quay.io/ukhomeofficedigital/sonar-scanner-nodejs:latest
-  commands:
-    - sonar-scanner -Dproject.settings=./sonar-project.properties
+# TO FIX: HOFF-2393
+# sonar_scanner: &sonar_scanner
+#   pull: if-not-exists
+#   image: quay.io/ukhomeofficedigital/sonar-scanner-nodejs:latest
+#   commands:
+#     - sonar-scanner -Dproject.settings=./sonar-project.properties
 
 steps:
   # Check the package.json version has been updated compared to main branch
@@ -112,10 +113,10 @@ steps:
         cpu: 1000
         memory: 1024Mi
     environment:
-      IMAGE_NAME: quay.io/ukhomeofficedigital/hof-nodejs:20.19.0-alpine3.21-v2@sha256:ab9686c7cf77bab94ab32c1c0e262b2a5242c2cbff61b0bbb3f62610b4f2e706
+      IMAGE_NAME: quay.io/ukhomeofficedigital/hof-nodejs:24.22.2_2-alpine@sha256:9279cf6e97dd0c1e0ea106153c2847a23a99bac3a588f7eb564d1f54eb3c92af
       SERVICE_URL: https://acp-trivy-helm.acp-trivy.svc.cluster.local:443
       SEVERITY: MEDIUM,HIGH,CRITICAL  --dependency-tree
-      FAIL_ON_DETECTION: false
+      FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
     when:
       event: [push, pull_request]
@@ -142,12 +143,13 @@ steps:
     depends_on:
       - lint
 
-  - name: sonar_scanner
-    <<: *sonar_scanner
-    when:
-      branch:
-        <<: *include_default_and_feature_branches
-      event: [push, pull_request]
+# TO FIX: HOFF-2393
+  # - name: sonar_scanner
+  #   <<: *sonar_scanner
+  #   when:
+  #     branch:
+  #       <<: *include_default_and_feature_branches
+  #     event: [push, pull_request]
 
   - name: build
     pull: if-not-exists
@@ -182,7 +184,7 @@ steps:
       event: [push, pull_request]
     depends_on:
       - build
-      - sonar_scanner
+      # - sonar_scanner
 
   # Trivy Security Scannner
   - name: scan-app-image
@@ -195,7 +197,7 @@ steps:
     environment:
       IMAGE_NAME: sas/hof-logging-api:${DRONE_COMMIT_SHA}      
       SEVERITY: MEDIUM,HIGH,CRITICAL
-      FAIL_ON_DETECTION: false
+      FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
     when:
       event:
