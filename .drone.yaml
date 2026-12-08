@@ -103,7 +103,7 @@ steps:
       event: [push, pull_request]
     depends_on:
       - generate_github_app_token_for_clone
-      
+
   # Check the package.json version has been updated compared to main branch
   # This check will not happen on main, as changes will have been merged there already
   # meaning the version will have been bumped.
@@ -171,6 +171,11 @@ steps:
       IGNORE_UNFIXED: false
     when:
       event: [push, pull_request]
+    volumes:
+      - name: dockersock
+        path: /root/.dockersock
+    depends_on:
+      - clone_repos
       
   - name: lint
     <<: *node_image
