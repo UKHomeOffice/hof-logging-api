@@ -12,6 +12,7 @@ environment:
   GIT_REPO: UKHomeOffice/hof-logging-api
   IMAGE_URL: 340268328991.dkr.ecr.eu-west-2.amazonaws.com
   IMAGE_REPO: sas/hof-logging-api
+  HOF_CONFIG: hof-services-config/infrastructure
 
 include_default_branch: &include_default_branch
   include:
