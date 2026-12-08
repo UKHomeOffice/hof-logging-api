@@ -26,13 +26,15 @@ trigger:
   branch:
     <<: *include_default_and_feature_branches
 
+node_image_name: &node_image_name quay.io/ukhomeofficedigital/hof-nodejs:24.22.3_5-alpine@sha256:1bae6ccb2ff61d4fccb5f5d4e32262ba04b5ed594d0f450eab5f58e329e14ebf
+
 node_image: &node_image
   pull: if-not-exists
-  image: quay.io/ukhomeofficedigital/hof-nodejs:24.22.3_5-alpine@sha256:1bae6ccb2ff61d4fccb5f5d4e32262ba04b5ed594d0f450eab5f58e329e14ebf
+  image: *node_image_name
 
 lint: &lint
   pull: if-not-exists
-  image: node:20.19.0
+  image: *node_image_name
   environment:
     NOTIFY_KEY: USE_MOCK
   commands:
@@ -40,7 +42,7 @@ lint: &lint
 
 unit_tests: &unit_tests
   pull: if-not-exists
-  image: node:20.19.0
+  image: *node_image_name
   environment:
     NOTIFY_KEY: USE_MOCK
   commands:
@@ -113,9 +115,10 @@ steps:
         cpu: 1000
         memory: 1024Mi
     environment:
-      IMAGE_NAME: quay.io/ukhomeofficedigital/hof-nodejs:24.22.2_2-alpine@sha256:9279cf6e97dd0c1e0ea106153c2847a23a99bac3a588f7eb564d1f54eb3c92af
+      IMAGE_NAME: *node_image_name
       SERVICE_URL: https://acp-trivy-helm.acp-trivy.svc.cluster.local:443
       SEVERITY: MEDIUM,HIGH,CRITICAL  --dependency-tree
+      ALLOW_CVE_LIST_FILE: hof-services-config/infrastructure/trivy/.trivyignore.yaml
       FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
     when:
