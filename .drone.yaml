@@ -28,7 +28,7 @@ trigger:
 
 node_image: &node_image
   pull: if-not-exists
-  image: quay.io/ukhomeofficedigital/hof-nodejs:24.22.2_2-alpine@sha256:9279cf6e97dd0c1e0ea106153c2847a23a99bac3a588f7eb564d1f54eb3c92af
+  image: quay.io/ukhomeofficedigital/hof-nodejs:24.22.3_5-alpine@sha256:1bae6ccb2ff61d4fccb5f5d4e32262ba04b5ed594d0f450eab5f58e329e14ebf
 
 lint: &lint
   pull: if-not-exists
@@ -196,7 +196,8 @@ steps:
         memory: 1024Mi
     environment:
       IMAGE_NAME: sas/hof-logging-api:${DRONE_COMMIT_SHA}      
-      SEVERITY: MEDIUM,HIGH,CRITICAL
+      SEVERITY: MEDIUM,HIGH,CRITICAL --pkg-types os,library --dependency-tree
+      ALLOW_CVE_LIST_FILE: hof-services-config/infrastructure/trivy/.trivyignore.yaml
       FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
     when:
