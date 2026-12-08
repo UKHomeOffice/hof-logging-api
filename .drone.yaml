@@ -256,12 +256,16 @@ steps:
       ALLOW_CVE_LIST_FILE: hof-services-config/infrastructure/trivy/.trivyignore.yaml
       FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
+    volumes:
+      - name: dockersock
+        path: /root/.dockersock
     when:
       event:
       - pull_request
       - push
     depends_on:
       - cleanup_workspace
+      - clone_repos
 
   # Tag Git with new version when pushing to main
   - name: tag_git
